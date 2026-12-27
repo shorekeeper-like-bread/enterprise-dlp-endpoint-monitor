@@ -1,0 +1,32 @@
+{
+  "version": 0,
+  "git_remotes_allow": ["git.congty.vn", "github.com/ten-cong-ty"],
+  "transfer_hosts_allow": ["git.congty.vn"],
+  "workspaces": ["C:\\src", "D:\\src"],
+  "protected_root_commits": [],
+  "usb_mode": "audit",
+  "usb_allow_serials": [],
+  "managed_browsers": ["chrome", "msedge"],
+  "other_browsers": ["firefox", "brave", "opera", "vivaldi", "browser", "coccoc", "chromium", "waterfox", "librewolf", "tor"],
+  "private_apps": ["1password", "keepass", "keepassxc", "bitwarden", "lastpass", "dashlane", "enpass"],
+  "exfil_apps": ["telegram", "discord", "zalo", "slack", "teams", "ms-teams", "skype", "viber", "whatsapp", "signal", "googledrivefs", "megasync", "dropbox", "onedrive"],
+  "remote_tools": ["teamviewer", "anydesk", "ultraviewer", "rustdesk", "splashtop", "parsec", "ammyy", "radmin", "vnc", "logmein", "supremo"],
+  "sync_software": ["dropbox", "megasync", "google drive", "pcloud", "box sync", "nextcloud", "syncthing", "resilio"],
+  "web_categories": [
+    { "name": "banking", "detail_level": "category_only", "hosts": ["vietcombank.com.vn", "techcombank.com", "techcombank.com.vn", "bidv.com.vn", "vietinbank.vn", "agribank.com.vn", "mbbank.com.vn", "acb.com.vn", "vpbank.com.vn", "tpb.vn", "sacombank.com.vn", "sacombank.com", "vib.com.vn", "hdbank.com.vn", "shb.com.vn", "msb.com.vn", "ocb.com.vn", "momo.vn", "zalopay.vn", "vnpay.vn", "paypal.com", "wise.com", "hsbc.com.vn", "citibank.com"] },
+    { "name": "health", "detail_level": "category_only", "hosts": ["vinmec.com", "medlatec.vn", "bookingcare.vn", "youmed.vn", "hellobacsi.com", "webmd.com", "mayoclinic.org", "healthline.com", "baohiemxahoi.gov.vn"] },
+    { "name": "religion", "detail_level": "category_only", "hosts": ["giacngo.vn", "phatgiao.org.vn", "hdgmvietnam.com", "vaticannews.va", "biblegateway.com", "quran.com"] },
+    { "name": "union", "detail_level": "category_only", "hosts": ["congdoan.vn", "laodong.vn", "ilo.org"] },
+    { "name": "recruitment", "detail_level": "category_only", "hosts": ["topcv.vn", "vietnamworks.com", "itviec.com", "topdev.vn", "careerbuilder.vn", "careerviet.vn", "glints.com", "indeed.com", "glassdoor.com", "linkedin.com"] },
+    { "name": "social", "detail_level": "host_only", "hosts": ["facebook.com", "messenger.com", "instagram.com", "threads.net", "threads.com", "x.com", "twitter.com", "tiktok.com", "reddit.com", "pinterest.com", "youtube.com", "tumblr.com"] },
+    { "name": "personal_email", "detail_level": "host_only", "hosts": ["mail.google.com", "outlook.live.com", "mail.yahoo.com", "proton.me", "icloud.com"] },
+    { "name": "news", "detail_level": "host_only", "hosts": ["vnexpress.net", "tuoitre.vn", "thanhnien.vn", "dantri.com.vn", "znews.vn", "vietnamnet.vn", "kenh14.vn", "cafef.vn", "24h.com.vn", "bbc.com", "cnn.com", "nytimes.com"] },
+    { "name": "cloud_personal", "hosts": ["drive.google.com", "docs.google.com", "dropbox.com", "mega.nz", "mega.io", "onedrive.live.com", "1drv.ms", "box.com", "pcloud.com", "terabox.com", "fshare.vn"] },
+    { "name": "chat_external", "detail_level": "host_only", "hosts": ["web.telegram.org", "discord.com", "chat.zalo.me", "web.whatsapp.com", "slack.com", "teams.live.com", "web.skype.com"] },
+    { "name": "paste_site", "hosts": ["pastebin.com", "gist.github.com", "hastebin.com", "paste.ee", "rentry.co", "privatebin.net", "dpaste.org", "codepen.io", "jsfiddle.net", "carbon.now.sh"] },
+    { "name": "ai_public", "hosts": ["chatgpt.com", "chat.openai.com", "claude.ai", "gemini.google.com", "aistudio.google.com", "copilot.microsoft.com", "perplexity.ai", "chat.deepseek.com", "grok.com", "poe.com", "huggingface.co", "chat.qwen.ai", "kimi.com"] },
+    { "name": "file_sharing", "hosts": ["wetransfer.com", "transfer.sh", "file.io", "gofile.io", "mediafire.com", "sendspace.com", "catbox.moe", "filebin.net", "tmpfiles.org"] },
+    { "name": "code_hosting", "hosts": ["github.com", "gitlab.com", "bitbucket.org", "codeberg.org", "sourceforge.net"] },
+    { "name": "dev_reference", "hosts": ["stackoverflow.com", "stackexchange.com", "developer.mozilla.org", "learn.microsoft.com", "docs.rs", "crates.io", "npmjs.com", "pypi.org", "pkg.go.dev", "go.dev", "rust-lang.org", "python.org"] }
+  ]
+}

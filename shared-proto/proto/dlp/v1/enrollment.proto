@@ -1,0 +1,80 @@
+syntax = "proto3";
+
+package dlp.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "congty.vn/dlp/server/internal/gen/dlpv1;dlpv1";
+
+service Enrollment {
+  // TLS một chiều + token. RPC duy nhất không cần chứng chỉ client.
+  rpc Enroll(EnrollRequest) returns (EnrollResponse);
+  // Nhận cả chứng chỉ đã hết hạn dưới 180 ngày.
+  rpc RenewCertificate(RenewRequest) returns (RenewResponse);
+  // Máy là loại nào, ai đang dùng. Máy đang chờ duyệt cũng gọi được, để admin biết đó là máy của ai.
+  rpc ReportMachine(MachineInfo) returns (ReportMachineResponse);
+}
+
+message EnrollRequest {
+  string token = 1;
+  bytes csr_der = 2;
+  string serial_number = 3;
+  string hostname = 4;
+  string os_platform = 5;
+  string os_version = 6;
+  string agent_version = 7;
+  repeated string capabilities = 8;
+  MachineInfo machine = 9;
+}
+
+// Trường nào agent chưa đọc được thì để trống, server giữ giá trị cũ.
+message MachineInfo {
+  string hostname = 1;
+  string manufacturer = 2;
+  string model = 3;
+  // Tài khoản Windows đang ngồi trước máy, dạng MIEN\ten; và tên hiển thị của tài khoản đó.
+  string logon_account = 4;
+  string logon_name = 5;
+  Hardware hardware = 6;
+}
+
+message Hardware {
+  string cpu = 1;
+  uint32 threads = 2;
+  uint32 ram_mb = 3;
+  // Ổ gắn trong máy, không tính USB.
+  repeated Disk disks = 4;
+  repeated string gpus = 5;
+  // "Windows 11 Pro 24H2"
+  string os_name = 6;
+}
+
+message Disk {
+  string model = 1;
+  uint32 size_gb = 2;
+}
+
+message ReportMachineResponse {}
+
+message EnrollResponse {
+  string device_id = 1;
+  repeated bytes certificate_chain_der = 2;
+  // SPKI SHA-256 của CA trung gian: pin đang dùng và pin dự phòng.
+  repeated bytes ca_spki_pins = 3;
+  // key_id -> Ed25519 public key 32 byte, dùng kiểm lệnh và policy.
+  map<string, bytes> signing_keys = 4;
+  bytes recovery_key = 5;
+  google.protobuf.Timestamp server_time = 6;
+  // false: máy đang chờ admin duyệt, các RPC khác trả FAILED_PRECONDITION.
+  bool active = 7;
+  // Phiên bản của bộ pin và khóa ở trên; xem GetBundleResponse.trust.
+  uint64 trust_version = 8;
+}
+
+message RenewRequest {
+  bytes csr_der = 1;
+}
+
+message RenewResponse {
+  repeated bytes certificate_chain_der = 1;
+}

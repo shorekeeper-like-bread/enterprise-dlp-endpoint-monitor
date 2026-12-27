@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package dlp.v1;
+
+import "dlp/v1/common.proto";
+
+option go_package = "congty.vn/dlp/server/internal/gen/dlpv1;dlpv1";
+
+service Policy {
+  rpc GetBundle(GetBundleRequest) returns (GetBundleResponse);
+}
+
+message GetBundleRequest {
+  uint64 current_version = 1;
+  uint64 current_trust_version = 2;
+}
+
+message GetBundleResponse {
+  // Không có nghĩa là agent đang dùng bản mới nhất dành cho nó.
+  SignedEnvelope bundle = 1;
+  // Bộ pin CA và khóa ký kế tiếp, ký bằng một khóa agent đã tin. Mỗi lần trả đúng một bản kế tiếp, agent
+  // nhận xong thì hỏi lại, để máy tắt lâu ngày vẫn đi theo được từng lần xoay khóa.
+  SignedEnvelope trust = 2;
+}

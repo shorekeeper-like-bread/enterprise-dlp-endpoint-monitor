@@ -1,0 +1,100 @@
+syntax = "proto3";
+
+package dlp.v1;
+
+import "dlp/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "congty.vn/dlp/server/internal/gen/dlpv1;dlpv1";
+
+service Telemetry {
+  rpc Stream(stream AgentTelemetry) returns (stream TelemetryControl);
+}
+
+message AgentTelemetry {
+  Heartbeat heartbeat = 1;
+}
+
+message TelemetryControl {
+  oneof msg {
+    SetLiveMode set_live_mode = 1;
+    // Có gói policy mới dành cho máy này; agent gọi Policy.GetBundle.
+    PolicyChanged policy_changed = 2;
+    UninstallPermit uninstall_permit = 3;
+  }
+}
+
+message PolicyChanged {}
+
+// Quyền gỡ do chủ bật trên trang quản trị. Gửi lúc máy nối vào, lúc chủ bật tắt, và gửi lại trước khi hết hạn.
+message UninstallPermit {
+  // Token `dlp.uninstall.v1` ngắn hạn cho đúng máy này. Rỗng là không được gỡ, agent phải bỏ token đang giữ.
+  string token = 1;
+}
+
+message SetLiveMode {
+  uint32 ttl_s = 1;
+}
+
+message Heartbeat {
+  google.protobuf.Timestamp sent_at = 1;
+  string boot_id = 2;
+  uint64 uptime_s = 3;
+  string agent_version = 4;
+  uint64 policy_version = 5;
+  repeated string capabilities = 6;
+  AgentHealth health = 7;
+  string internal_ip = 8;
+  LockState lock_state = 9;
+  string lock_id = 10;
+  uint64 last_applied_command_seq = 11;
+  uint32 risk_score = 12;
+  uint64 pending_events = 13;
+  google.protobuf.Timestamp oldest_pending_at = 14;
+  uint64 buffer_bytes = 15;
+  // Chỉ có ở chế độ live.
+  LiveActivity live = 16;
+}
+
+message AgentHealth {
+  string guard = 1;
+  string session_helper = 2;
+  uint64 etw_events_lost = 3;
+  map<string, string> browser_ext = 4;
+  // Máy đang giữ quyền gỡ còn hạn.
+  bool uninstall_allowed = 5;
+}
+
+message LiveActivity {
+  string user_id = 1;
+  string session_state = 2;
+  uint32 idle_s = 3;
+  ForegroundApp foreground = 4;
+  repeated ProcessSample top_processes = 5;
+  repeated RecentAction recent_actions = 6;
+}
+
+message ForegroundApp {
+  string process_name = 1;
+  uint32 pid = 2;
+  string publisher = 3;
+  string app_category = 4;
+  string window_title = 5;
+  bool title_redacted = 6;
+  google.protobuf.Timestamp focused_since = 7;
+}
+
+message ProcessSample {
+  string process_name = 1;
+  uint32 pid = 2;
+  uint32 cpu_permille = 3;
+  uint32 rss_mb = 4;
+}
+
+message RecentAction {
+  google.protobuf.Timestamp at = 1;
+  string event_type = 2;
+  string severity = 3;
+  string summary = 4;
+  uint64 audit_seq = 5;
+}

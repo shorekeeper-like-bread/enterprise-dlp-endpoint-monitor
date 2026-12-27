@@ -1,0 +1,348 @@
+{
+  "heartbeat": {
+    "schema": "dlp.heartbeat.v1",
+    "device_id": "0194c1f0-7a10-7c3e-9b52-3f6d2a90e417",
+    "sent_at": "2027-01-18T03:12:45.120Z",
+    "mode": "live",
+    "boot_id": "5f0d7c1e-2b44-4a8e-9d13-7c6a1f0e2b95",
+    "uptime_s": 18342,
+    "agent": {
+      "version": "1.4.0",
+      "policy_version": 37,
+      "capabilities": [
+        "etw_kernel",
+        "wfp_isolation",
+        "lock_desktop",
+        "usb_deny_write",
+        "browser_ext"
+      ],
+      "health": {
+        "guard": "ok",
+        "session_helper": "ok",
+        "etw_events_lost": 0,
+        "browser_ext": {
+          "chrome": "connected",
+          "edge": "connected"
+        }
+      }
+    },
+    "network": {
+      "internal_ip": "10.20.4.57",
+      "link": "ethernet"
+    },
+    "enforcement": {
+      "lock_state": "UNLOCKED",
+      "lock_id": null,
+      "last_applied_command_seq": 11
+    },
+    "risk": {
+      "score": 27,
+      "level": "INFO"
+    },
+    "buffer": {
+      "pending_events": 0,
+      "oldest_pending_at": null,
+      "size_bytes": 49152
+    },
+    "live": {
+      "session": {
+        "user_id": "0194b0aa-1c22-7d10-8a01-5be0c7712f08",
+        "state": "active",
+        "idle_s": 3
+      },
+      "foreground": {
+        "process_name": "Code.exe",
+        "pid": 9124,
+        "publisher": "Microsoft Corporation",
+        "app_category": "ide",
+        "window_title": "payment_service.rs - core-banking - Visual Studio Code",
+        "title_redacted": false,
+        "focused_since": "2027-01-18T03:09:02.000Z"
+      },
+      "top_processes": [
+        {
+          "process_name": "cargo.exe",
+          "pid": 11820,
+          "cpu_permille": 412,
+          "rss_mb": 318
+        },
+        {
+          "process_name": "Code.exe",
+          "pid": 9124,
+          "cpu_permille": 63,
+          "rss_mb": 702
+        }
+      ],
+      "recent_actions": [
+        {
+          "at": "2027-01-18T03:11:58.402Z",
+          "event_type": "git.push",
+          "severity": "INFO",
+          "summary": "git push → git.congty.vn/core/core-banking (whitelist)",
+          "audit_seq": 48210
+        }
+      ]
+    }
+  },
+  "genesis": {
+    "SECURITY": "2cfe93609ad3c69824095eb71a9f17c346b5d04daf2f0b0a1cd372e681100bdc",
+    "WEB": "cc6ed0e5aa21fd40a5d5a65cbae921133e1efa28a48a7ada84d996055c7c9750"
+  },
+  "batch": {
+    "schema": "dlp.audit_batch.v1",
+    "batch_id": "0194d2b3-6a01-7f3d-9c10-42b8e6d5a719",
+    "device_id": "0194c1f0-7a10-7c3e-9b52-3f6d2a90e417",
+    "stream": "SECURITY",
+    "first_seq": 48211,
+    "last_seq": 48212,
+    "prev_hash": "20578f04f50e5b2fc0393639714bc5e5da9d169b5c355e9e4e806dc5dee9db30",
+    "head_hash": "84c32bd30c89e17fc0f9eaf1bf27e177a4a795aee64d73defffbe7cac7ffb706",
+    "signature": {
+      "alg": "ECDSA_P256_SHA256",
+      "encoding": "der+base64",
+      "key_id": "dev-a747160b1941c7a8",
+      "value": "MEUCIQCVVMtB3dF8HCmsNb3Vp6n+/mcEGsCFRHYlzXrbjjxLQwIgEhzRRtiEI8aZjJPMaYEVQ93QIXlEYcyf2sA1Ng3rl7E="
+    },
+    "events": [
+      {
+        "event_hash": "555bd521c653b5dadac94f6ff265499e6ce8ca4ca9fa764aa38665bda93b8afa",
+        "payload": {
+          "schema": "dlp.audit_event.v1",
+          "stream": "SECURITY",
+          "event_id": "0194d2aa-3e10-7b61-8f20-6a1d94c7e052",
+          "device_id": "0194c1f0-7a10-7c3e-9b52-3f6d2a90e417",
+          "user_id": "0194b0aa-1c22-7d10-8a01-5be0c7712f08",
+          "seq": 48211,
+          "occurred_at": "2027-01-18T03:20:10.000Z",
+          "boot_id": "5f0d7c1e-2b44-4a8e-9d13-7c6a1f0e2b95",
+          "mono_ms": 18787000,
+          "event_type": "file.archive_created",
+          "category": "FILE",
+          "severity": "WARNING",
+          "policy_version": 37,
+          "rules": [
+            {
+              "rule_id": "R-FILE-01",
+              "version": 3,
+              "points_x100": 3750
+            }
+          ],
+          "risk_score": 38,
+          "incident_id": null,
+          "details": {
+            "process_name": "7z.exe",
+            "path": "D:\\Temp\\anh-cuoi-nam.7z",
+            "detected_type": "7z",
+            "extension_mismatch": false,
+            "entry_count": 412,
+            "source_file_count": 387,
+            "protected_repo": "core-banking",
+            "size_bytes": 18743296,
+            "sha256": "b9c8c686faa00dcd0a833b8079a28c78f0402f43dd19f56ce42eff5b0a2b9d20"
+          }
+        }
+      },
+      {
+        "event_hash": "84c32bd30c89e17fc0f9eaf1bf27e177a4a795aee64d73defffbe7cac7ffb706",
+        "payload": {
+          "schema": "dlp.audit_event.v1",
+          "stream": "SECURITY",
+          "event_id": "0194d2b3-65f2-7a08-b3c4-1e7f5d2096ab",
+          "device_id": "0194c1f0-7a10-7c3e-9b52-3f6d2a90e417",
+          "user_id": "0194b0aa-1c22-7d10-8a01-5be0c7712f08",
+          "seq": 48212,
+          "occurred_at": "2027-01-18T03:30:10.000Z",
+          "boot_id": "5f0d7c1e-2b44-4a8e-9d13-7c6a1f0e2b95",
+          "mono_ms": 19387000,
+          "event_type": "usb.file_written",
+          "category": "USB",
+          "severity": "CRITICAL",
+          "policy_version": 37,
+          "rules": [
+            {
+              "rule_id": "R-USB-01",
+              "version": 2,
+              "points_x100": 6750
+            },
+            {
+              "rule_id": "R-FILE-01",
+              "version": 3,
+              "points_x100": 2687
+            }
+          ],
+          "risk_score": 94,
+          "incident_id": "0194d2b3-6620-7e4b-a7d1-90c25f1e8b3a",
+          "details": {
+            "process_name": "explorer.exe",
+            "volume": "E:",
+            "usb": {
+              "vendor_id": "0781",
+              "product_id": "5581",
+              "serial": "4C530001230512118392"
+            },
+            "file_name": "anh-cuoi-nam.7z",
+            "size_bytes": 18743296,
+            "sha256": "b9c8c686faa00dcd0a833b8079a28c78f0402f43dd19f56ce42eff5b0a2b9d20",
+            "hash_scope": "full",
+            "matched_archive_seq": 48211,
+            "blocked": false
+          }
+        }
+      }
+    ]
+  },
+  "batch_pub": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEC7lbiE8nbmEmxqVybg3Ruy9cNSGg3im5LzodGb2xPMpfc2Telfxlxpxy1XkXE+s0IgZuZWy3qNZm5Yx7hcQ2ZA==",
+  "web": {
+    "schema": "dlp.audit_event.v1",
+    "stream": "WEB",
+    "event_id": "0194d2a1-0b3c-7c44-9e07-d5a8f1c2736e",
+    "device_id": "0194c1f0-7a10-7c3e-9b52-3f6d2a90e417",
+    "user_id": "0194b0aa-1c22-7d10-8a01-5be0c7712f08",
+    "seq": 9051,
+    "occurred_at": "2027-01-18T03:14:22.000Z",
+    "boot_id": "5f0d7c1e-2b44-4a8e-9d13-7c6a1f0e2b95",
+    "mono_ms": 18439000,
+    "event_type": "web.visit",
+    "category": "WEB_ACCESS",
+    "severity": "INFO",
+    "policy_version": 37,
+    "rules": [],
+    "risk_score": 0,
+    "incident_id": null,
+    "details": {
+      "source": "browser_ext",
+      "browser": "chrome",
+      "host": "stackoverflow.com",
+      "path": "/questions/tagged/rust",
+      "query_stripped": true,
+      "title": "Newest rust Questions",
+      "site_category": "dev_reference",
+      "detail_level": "full_path",
+      "active_s": 95,
+      "visit_count": 1
+    }
+  },
+  "sys": {
+    "schema": "dlp.audit_event.v1",
+    "stream": "SECURITY",
+    "event_id": "0194d2b4-1d70-7e15-a2f8-9b30c6e4d18f",
+    "device_id": "0194c1f0-7a10-7c3e-9b52-3f6d2a90e417",
+    "user_id": "0194b0aa-1c22-7d10-8a01-5be0c7712f08",
+    "seq": 48213,
+    "occurred_at": "2027-01-18T03:31:02.000Z",
+    "boot_id": "5f0d7c1e-2b44-4a8e-9d13-7c6a1f0e2b95",
+    "mono_ms": 19439000,
+    "event_type": "system.defender_config_changed",
+    "category": "SYSTEM_CHANGE",
+    "severity": "CRITICAL",
+    "policy_version": 37,
+    "rules": [
+      {
+        "rule_id": "R-SYS-01",
+        "version": 1,
+        "points_x100": 5000
+      },
+      {
+        "rule_id": "R-USB-01",
+        "version": 2,
+        "points_x100": 6558
+      },
+      {
+        "rule_id": "R-FILE-01",
+        "version": 3,
+        "points_x100": 2610
+      }
+    ],
+    "risk_score": 100,
+    "incident_id": "0194d2b3-6620-7e4b-a7d1-90c25f1e8b3a",
+    "details": {
+      "detected_by": "event_log",
+      "channel": "Microsoft-Windows-Windows Defender/Operational",
+      "record_event_id": 5001,
+      "object": "defender.realtime_protection",
+      "old_value": "on",
+      "new_value": "off",
+      "actor": {
+        "user_id": "0194b0aa-1c22-7d10-8a01-5be0c7712f08",
+        "elevated": true,
+        "confidence": "event"
+      }
+    }
+  },
+  "command_decoded": {
+    "schema": "dlp.command.v1",
+    "command_id": "0194d2b5-0c4e-7d92-8e6a-b81f3c0d7254",
+    "command_seq": 12,
+    "device_id": "0194c1f0-7a10-7c3e-9b52-3f6d2a90e417",
+    "action": "HARD_ISOLATE",
+    "lock_id": "0194d2b5-0c4e-7a11-9d3f-6e52a7c8b190",
+    "incident_id": "0194d2b3-6620-7e4b-a7d1-90c25f1e8b3a",
+    "origin": "admin",
+    "requested_by": "0194b0aa-9f31-7c55-b2e4-07d1a6f83c29",
+    "reason": "Sao chép kho core-banking ra USB cá nhân, cần cô lập để điều tra",
+    "issued_at": "2027-01-18T03:32:05.000Z",
+    "expires_at": "2027-01-25T03:32:05.000Z",
+    "params": {
+      "message": "Máy tính đã bị khóa bởi bộ phận An ninh thông tin.",
+      "contact": "Hotline nội bộ 1900",
+      "disconnect_session": true,
+      "deny_logon": false
+    }
+  },
+  "command_envelope": {
+    "schema": "dlp.signed_envelope.v1",
+    "key_id": "cmd-2027a",
+    "alg": "Ed25519",
+    "payload_b64": "eyJhY3Rpb24iOiJIQVJEX0lTT0xBVEUiLCJjb21tYW5kX2lkIjoiMDE5NGQyYjUtMGM0ZS03ZDkyLThlNmEtYjgxZjNjMGQ3MjU0IiwiY29tbWFuZF9zZXEiOjEyLCJkZXZpY2VfaWQiOiIwMTk0YzFmMC03YTEwLTdjM2UtOWI1Mi0zZjZkMmE5MGU0MTciLCJleHBpcmVzX2F0IjoiMjAyNy0wMS0yNVQwMzozMjowNS4wMDBaIiwiaW5jaWRlbnRfaWQiOiIwMTk0ZDJiMy02NjIwLTdlNGItYTdkMS05MGMyNWYxZThiM2EiLCJpc3N1ZWRfYXQiOiIyMDI3LTAxLTE4VDAzOjMyOjA1LjAwMFoiLCJsb2NrX2lkIjoiMDE5NGQyYjUtMGM0ZS03YTExLTlkM2YtNmU1MmE3YzhiMTkwIiwib3JpZ2luIjoiYWRtaW4iLCJwYXJhbXMiOnsiY29udGFjdCI6IkhvdGxpbmUgbuG7mWkgYuG7mSAxOTAwIiwiZGVueV9sb2dvbiI6ZmFsc2UsImRpc2Nvbm5lY3Rfc2Vzc2lvbiI6dHJ1ZSwibWVzc2FnZSI6Ik3DoXkgdMOtbmggxJHDoyBi4buLIGtow7NhIGLhu59pIGLhu5kgcGjhuq1uIEFuIG5pbmggdGjDtG5nIHRpbi4ifSwicmVhc29uIjoiU2FvIGNow6lwIGtobyBjb3JlLWJhbmtpbmcgcmEgVVNCIGPDoSBuaMOibiwgY+G6p24gY8O0IGzhuq1wIMSR4buDIMSRaeG7gXUgdHJhIiwicmVxdWVzdGVkX2J5IjoiMDE5NGIwYWEtOWYzMS03YzU1LWIyZTQtMDdkMWE2ZjgzYzI5Iiwic2NoZW1hIjoiZGxwLmNvbW1hbmQudjEifQ==",
+    "signature_b64": "r2Twi8Zna8AK7uqS2PE1gg7CSlhS8Sa9p2/s3YLDutqJm6NaLyoAU2KY3F7w2fZTsEQc0/QiMw6rNCQoIa20DQ=="
+  },
+  "command_payload_sha256": "89f10d5f667f23e7c452e61a755b4743a2802999ea42ff501640ab4a6e6035cd",
+  "command_pub_hex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+  "ack": {
+    "schema": "dlp.command_ack.v1",
+    "command_id": "0194d2b5-0c4e-7d92-8e6a-b81f3c0d7254",
+    "command_seq": 12,
+    "device_id": "0194c1f0-7a10-7c3e-9b52-3f6d2a90e417",
+    "lock_id": "0194d2b5-0c4e-7a11-9d3f-6e52a7c8b190",
+    "result": "APPLIED",
+    "received_at": "2027-01-18T03:32:05.310Z",
+    "applied_at": "2027-01-18T03:32:05.870Z",
+    "lock_state": "HARD_ISOLATED",
+    "steps": [
+      {
+        "name": "verify_signature",
+        "status": "ok"
+      },
+      {
+        "name": "persist_lock_state",
+        "status": "ok"
+      },
+      {
+        "name": "network_isolation",
+        "status": "ok",
+        "detail": "18 filters, probe blocked"
+      },
+      {
+        "name": "lock_desktop",
+        "status": "ok"
+      },
+      {
+        "name": "disconnect_session",
+        "status": "ok"
+      },
+      {
+        "name": "deny_logon",
+        "status": "skipped"
+      }
+    ],
+    "error": null,
+    "audit_seq": 48214
+  },
+  "recovery": {
+    "k_rec": "a30e2c6abba12e60464d3e6d052841d27c73f12be76bf4f1463010072eeefe05",
+    "chal": "7K3QM9TX",
+    "code": "MWH1EVSWME"
+  },
+  "canon_e1": "{\"boot_id\":\"5f0d7c1e-2b44-4a8e-9d13-7c6a1f0e2b95\",\"category\":\"FILE\",\"details\":{\"detected_type\":\"7z\",\"entry_count\":412,\"extension_mismatch\":false,\"path\":\"D:\\\\Temp\\\\anh-cuoi-nam.7z\",\"process_name\":\"7z.exe\",\"protected_repo\":\"core-banking\",\"sha256\":\"b9c8c686faa00dcd0a833b8079a28c78f0402f43dd19f56ce42eff5b0a2b9d20\",\"size_bytes\":18743296,\"source_file_count\":387},\"device_id\":\"0194c1f0-7a10-7c3e-9b52-3f6d2a90e417\",\"event_id\":\"0194d2aa-3e10-7b61-8f20-6a1d94c7e052\",\"event_type\":\"file.archive_created\",\"incident_id\":null,\"mono_ms\":18787000,\"occurred_at\":\"2027-01-18T03:20:10.000Z\",\"policy_version\":37,\"risk_score\":38,\"rules\":[{\"points_x100\":3750,\"rule_id\":\"R-FILE-01\",\"version\":3}],\"schema\":\"dlp.audit_event.v1\",\"seq\":48211,\"severity\":\"WARNING\",\"stream\":\"SECURITY\",\"user_id\":\"0194b0aa-1c22-7d10-8a01-5be0c7712f08\"}",
+  "prev": "20578f04f50e5b2fc0393639714bc5e5da9d169b5c355e9e4e806dc5dee9db30"
+}

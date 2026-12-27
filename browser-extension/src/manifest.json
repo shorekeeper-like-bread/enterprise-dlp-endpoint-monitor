@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "DLP – Giám sát bảo mật máy công ty",
+  "short_name": "DLP",
+  "version": "0.3.0",
+  "minimum_chrome_version": "120",
+  "description": "Ghi trang đã mở (không ghi tham số sau dấu ?) và file tải lên web trên máy do công ty cấp. Không đọc nội dung trang, tin nhắn hay email.",
+  "permissions": ["alarms", "idle", "nativeMessaging", "storage", "tabs", "webNavigation"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["picker.js"],
+      "world": "MAIN",
+      "all_frames": true,
+      "match_about_blank": true,
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["classify.js", "content.js"],
+      "all_frames": true,
+      "match_about_blank": true,
+      "run_at": "document_start"
+    }
+  ],
+  "incognito": "spanning"
+}

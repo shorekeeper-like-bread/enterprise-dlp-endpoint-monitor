@@ -1,0 +1,7 @@
+/.dev/
+/bin/
+*.exe
+*.key
+*.log
+__pycache__/
+/endpoint-agent/target/

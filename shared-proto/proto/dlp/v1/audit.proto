@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package dlp.v1;
+
+option go_package = "congty.vn/dlp/server/internal/gen/dlpv1;dlpv1";
+
+service Audit {
+  rpc UploadBatch(AuditBatch) returns (AuditBatchAck);
+}
+
+enum AuditStream {
+  AUDIT_STREAM_UNSPECIFIED = 0;
+  AUDIT_STREAM_SECURITY = 1;
+  AUDIT_STREAM_WEB = 2;
+}
+
+message AuditEvent {
+  uint64 seq = 1;
+  // JSON chuẩn hóa RFC 8785, giữ nguyên từng byte. Rỗng nếu là tombstone.
+  bytes payload = 2;
+  bytes event_hash = 3;
+  bool tombstone = 4;
+  // Chỉ dùng cho tombstone.
+  bytes payload_sha256 = 5;
+}
+
+message AuditBatch {
+  string batch_id = 1;
+  string device_id = 2;
+  AuditStream stream = 3;
+  uint64 first_seq = 4;
+  uint64 last_seq = 5;
+  bytes prev_hash = 6;
+  bytes head_hash = 7;
+  bytes signature = 8;
+  string key_id = 9;
+  repeated AuditEvent events = 10;
+}
+
+message AuditBatchAck {
+  uint64 acked_through_seq = 1;
+}
+
+// Kèm trong status detail: OUT_OF_RANGE (thiếu event) hoặc ABORTED (chuỗi rẽ nhánh).
+message ChainState {
+  uint64 expected_seq = 1;
+  bytes head_hash = 2;
+}

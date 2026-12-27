@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --color-page: light-dark(#f2f5f6, #0d1417);
+  --color-surface: light-dark(#ffffff, #141d21);
+  --color-raised: light-dark(#e9eef0, #1f2b30);
+  --color-line: light-dark(#d8dfe2, #2b393f);
+  --color-field: light-dark(#7d8a91, #6d7f87);
+  --color-ink: light-dark(#122027, #e8eef0);
+  --color-dim: light-dark(#51616a, #9dafb7);
+  --color-accent: light-dark(#0a6a7c, #67c7d8);
+  --color-accent-fill: light-dark(#0a6a7c, #0d7488);
+  --color-wash: light-dark(#e0f0f3, #14333b);
+  --color-side: light-dark(#10303a, #0a1013);
+  --color-side-ink: #ffffff;
+  --color-side-dim: #b4cbd2;
+  --color-good: light-dark(#0b7a20, #4fcb62);
+  --color-warning: light-dark(#8a5d00, #fbb315);
+  --color-serious: light-dark(#b0470e, #f59a6b);
+  --color-critical: light-dark(#c02829, #ff7f7f);
+  --color-danger-fill: light-dark(#c02829, #b92b2c);
+  --color-series: light-dark(#16849a, #2f9db3);
+  /* Nền nhạt cho nhãn trạng thái; chữ trên nền này luôn dùng màu ink. */
+  --color-tint-dim: var(--color-raised);
+  --color-tint-good: color-mix(in oklab, var(--color-good) 13%, var(--color-surface));
+  --color-tint-warning: color-mix(in oklab, var(--color-warning) 15%, var(--color-surface));
+  --color-tint-serious: color-mix(in oklab, var(--color-serious) 14%, var(--color-surface));
+  --color-tint-critical: color-mix(in oklab, var(--color-critical) 13%, var(--color-surface));
+  --color-tint-accent: var(--color-wash);
+  --color-bar-warning: #fbb315;
+  --color-bar-serious: #f18a59;
+  --color-bar-critical: #dc3c3d;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+}
+
+:root {
+  color-scheme: light dark;
+  &[data-theme="light"] { color-scheme: light; }
+  &[data-theme="dark"] { color-scheme: dark; }
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { @apply bg-page text-ink text-sm; }
+  button, [role="tab"], select, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  th { font-weight: 600; }
+  h1 { font-family: var(--font-display); letter-spacing: -0.01em; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--color-accent-fill); }
+  a { color: var(--color-accent); }
+  a:hover { text-decoration: underline; }
+}
+
+@layer components {
+  .field { @apply h-9 rounded-md border border-field bg-surface px-2 text-ink placeholder:text-dim; }
+  textarea.field { @apply h-auto py-1.5; }
+  /* Checkbox gốc của trình duyệt, chỉ vẽ lại thành công tắc: bàn phím và trình đọc màn hình vẫn như checkbox. */
+  input.switch {
+    @apply relative m-0 h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full border border-field bg-raised checked:border-accent-fill checked:bg-accent-fill;
+    transition: background-color 120ms;
+    &::before { @apply absolute left-0.5 top-0.5 size-4.5 rounded-full bg-field; content: ""; transition: translate 120ms; }
+    &:checked::before { translate: 1.25rem; background: white; }
+    @media (forced-colors: active) { &::before { background: ButtonText; } &:checked { background: Highlight; forced-color-adjust: none; } }
+    @media (prefers-reduced-motion: reduce) { &, &::before { transition: none; } }
+  }
+  .panel { @apply rounded-lg border border-line bg-surface; }
+  .label { @apply mb-1 block font-semibold; }
+
+  dialog.modal {
+    @apply m-auto max-h-[90dvh] w-[36rem] max-w-[calc(100vw-2rem)] rounded-lg border border-line bg-surface p-0 text-ink shadow-2xl;
+    &:modal { overscroll-behavior: contain; }
+    &::backdrop { background: rgb(0 0 0 / 0.5); overflow: hidden; overscroll-behavior: contain; }
+  }
+
+  /* Menu trên màn hình hẹp: trượt từ mép trái. */
+  dialog.drawer {
+    @apply m-0 h-dvh max-h-none w-64 max-w-[80vw] bg-side p-0 text-side-ink;
+    &::backdrop { background: rgb(0 0 0 / 0.5); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog.drawer { transition: translate 180ms ease-out; @starting-style { translate: -100% 0; } }
+  }
+
+  /* Nút mở bảng này luôn nằm ở góc phải thanh trên nên đặt cố định, không cần neo theo nút. */
+  .dropdown[popover] { @apply fixed inset-auto right-3 top-14 m-0 rounded-lg border border-line bg-surface p-0 text-ink shadow-xl; }
+
+  .alerts { @apply w-[26rem] max-w-[calc(100vw-1.5rem)]; }
+
+  /* Thông báo nổi: một khung cố định ở góc, xếp chồng, chữ to lên thì khung tự cuộn. */
+  .toasts[popover]:popover-open { @apply fixed inset-auto bottom-4 right-4 m-0 grid max-h-[calc(100dvh-2rem)] w-96 max-w-[calc(100vw-2rem)] gap-2 overflow-y-auto border-0 bg-transparent p-0 text-ink; }
+  .toast { @apply flex items-start gap-1 rounded-lg border border-line bg-surface p-2 shadow-xl; }
+  @media (prefers-reduced-motion: no-preference) {
+    .toast { transition: opacity 180ms ease-out, translate 180ms ease-out; @starting-style { opacity: 0; translate: 0 0.75rem; } }
+  }
+
+  .segmented { @apply grid auto-cols-fr grid-flow-col gap-1 rounded-md bg-raised p-1; }
+  .segmented label { @apply cursor-pointer rounded px-2 py-1 text-center text-dim has-checked:bg-surface has-checked:font-semibold has-checked:text-ink has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-accent; }
+
+  .plain-table { @apply relative w-full; } /* relative: giữ chữ sr-only bên trong khung cuộn, nếu không cả trang tràn ngang */
+  .plain-table th { @apply px-3 pb-2 text-left text-dim first:pl-0 last:pr-0; }
+  .plain-table td { @apply border-t border-line px-3 py-2 first:pl-0 last:pr-0; }
+
+  [role="tab"] {
+    position: relative;
+    &[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 -1px;
+      border-block-end: 3px solid var(--color-accent);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; }
+}

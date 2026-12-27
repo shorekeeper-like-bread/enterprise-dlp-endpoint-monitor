@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package dlp.v1;
+
+option go_package = "congty.vn/dlp/server/internal/gen/dlpv1;dlpv1";
+
+// Byte gốc được ký; bên nhận kiểm chữ ký trên payload trước rồi mới parse.
+message SignedEnvelope {
+  bytes payload = 1;
+  bytes signature = 2;
+  string key_id = 3;
+}
+
+enum LockState {
+  LOCK_STATE_UNSPECIFIED = 0;
+  LOCK_STATE_UNLOCKED = 1;
+  LOCK_STATE_SOFT_LOCKED = 2;
+  LOCK_STATE_HARD_ISOLATED = 3;
+}

@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package dlp.v1;
+
+import "dlp/v1/common.proto";
+
+option go_package = "congty.vn/dlp/server/internal/gen/dlpv1;dlpv1";
+
+service Update {
+  rpc Check(CheckUpdateRequest) returns (CheckUpdateResponse);
+  rpc Download(DownloadRequest) returns (stream PackageChunk);
+}
+
+message CheckUpdateRequest {
+  string current_version = 1;
+}
+
+message CheckUpdateResponse {
+  // JSON `dlp.update.v1` ký bằng khóa phát hành, không phải khóa ký lệnh. Rỗng là không có bản mới.
+  SignedEnvelope manifest = 1;
+}
+
+message DownloadRequest {
+  string version = 1;
+}
+
+message PackageChunk {
+  bytes data = 1;
+}

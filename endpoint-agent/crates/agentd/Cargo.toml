@@ -1,0 +1,33 @@
+[package]
+name = "dlp-agentd"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow = "1.0.105"
+dlp-core = { path = "../core" }
+dlp-link = { path = "../link" }
+dlp-platform = { path = "../platform" }
+getrandom = "0.4"
+gix = { version = "0.91", default-features = false, features = ["sha1", "revision"] }
+hex = "0.4.3"
+log = { version = "0.4", features = ["std"] }
+prost-types = "0.14.6"
+roxmltree = "0.21"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+time = { version = "0.3.55", features = ["formatting", "parsing", "serde-well-known"] }
+tokio = { version = "1.55", features = ["rt", "sync", "time", "macros"] }
+uuid = { version = "1.29.3", features = ["v4"] }
+windows-service = "0.8.1"
+
+[dev-dependencies]
+ed25519-dalek = "3.0.0"
+p256 = { version = "0.14.0", features = ["ecdsa", "pkcs8"] }
+tempfile = "3.27.0"
+zip = { version = "9.10.0", default-features = false }

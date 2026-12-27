@@ -1,0 +1,13 @@
+[package]
+name = "dlp-browser-host"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+dlp-core = { path = "../core" }
+dlp-platform = { path = "../platform" }
+serde_json = "1.0.157"

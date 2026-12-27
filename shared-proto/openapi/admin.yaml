@@ -1,0 +1,761 @@
+openapi: 3.1.0
+info:
+  title: DLP Admin API
+  version: 1.0.0
+  description: >
+    API cho dashboard. Đăng nhập tại /auth/login (OIDC). Mọi POST cần header X-CSRF-Token lấy từ GET /me.
+    x-roles là vai trò được phép; x-step-up nghĩa là phải xác thực trong 5 phút gần nhất, nếu không trả 403
+    step_up_required và dashboard chuyển tới /auth/login?reauth.
+    owner là chủ hệ thống, duy nhất, gọi được mọi API nên không ghi trong từng x-roles. Khi đã có chủ: máy tính
+    chưa được cấp mã nhận 401 machine_required, tài khoản khác chỉ thấy dữ liệu của phòng ban được cho xem.
+servers: [{ url: /api/v1 }]
+security: [{ session: [] }]
+paths:
+  /me:
+    get:
+      summary: Người đang đăng nhập và CSRF token
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Me" } } } } }
+  /logout:
+    post:
+      summary: Kết thúc phiên
+      responses: { "204": { description: Đã đăng xuất } }
+  /devices:
+    get:
+      summary: Danh sách thiết bị
+      parameters: [{ $ref: "#/components/parameters/Cursor" }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor, server_time]
+                properties:
+                  server_time: { type: string, format: date-time }
+                  items: { type: array, items: { $ref: "#/components/schemas/Device" } }
+                  next_cursor: { type: string, description: Rỗng khi hết trang }
+  /devices/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Chi tiết thiết bị (ghi nhật ký quản trị)
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/DeviceDetail" } } } } }
+  /devices/{id}/approve:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Duyệt máy đang chờ, gán nhân viên đã nhận thông báo giám sát
+      x-roles: [policy_admin]
+      x-step-up: true
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [owner_user_id], properties: { owner_user_id: { $ref: "#/components/schemas/Uuid" } } } } }
+      responses: { "204": { description: Đã duyệt }, "409": { $ref: "#/components/responses/Error" } }
+  /devices/{id}/assign:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Ghi máy này của nhân viên nào, phòng nào; máy đang chờ thì bắt đầu được giám sát
+      x-roles: [policy_admin]
+      x-step-up: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [account, display_name, department]
+              properties:
+                account: { type: string, description: Tài khoản nhận ra nhân viên; đã có thì sửa tên và phòng ban }
+                display_name: { type: string }
+                department: { type: string }
+                notice_acked: { type: boolean, description: Bắt buộc true nếu nhân viên chưa từng xác nhận thông báo giám sát }
+                rename: { type: boolean, description: Đặt tên máy theo tên nhân viên }
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [owner_user_id], properties: { owner_user_id: { $ref: "#/components/schemas/Uuid" } } } } } }, "409": { $ref: "#/components/responses/Error" } }
+  /devices/{id}/rename:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Đặt tên hiển thị cho máy, để trống thì về tên trong Windows
+      x-roles: [policy_admin]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [label], properties: { label: { type: string, maxLength: 100 } } } } } }
+      responses: { "204": { description: Đã đổi } }
+  /devices/{id}/revoke:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Thu hồi chứng chỉ và cắt kết nối ngay
+      x-roles: [policy_admin, responder]
+      x-step-up: true
+      requestBody: { $ref: "#/components/requestBodies/Reason" }
+      responses: { "204": { description: Đã thu hồi } }
+  /devices/{id}/retire:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Cho máy nghỉ hẳn, giải phóng serial để ghi danh lại
+      x-roles: [policy_admin]
+      x-step-up: true
+      requestBody: { $ref: "#/components/requestBodies/Reason" }
+      responses: { "204": { description: Đã cho nghỉ } }
+  /devices/{id}/lock-commands:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Lịch sử lệnh khóa của máy
+      x-roles: [analyst, responder, auditor]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/LockCommand" } } } } } } } }
+    post:
+      summary: Khóa, cô lập hoặc mở khóa máy
+      x-roles: [responder]
+      x-step-up: true
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { $ref: "#/components/schemas/Uuid" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, reason]
+              properties:
+                action: { enum: [SOFT_LOCK, HARD_ISOLATE, UNLOCK] }
+                reason: { type: string, minLength: 10, maxLength: 1000 }
+                incident_id: { $ref: "#/components/schemas/Uuid" }
+      responses:
+        "200": { description: Lệnh đã xếp hàng, chưa phải đã khóa, content: { application/json: { schema: { $ref: "#/components/schemas/LockCommand" } } } }
+        "409": { $ref: "#/components/responses/Error" }
+  /lock-commands/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Trạng thái thật của một lệnh
+      x-roles: [analyst, responder, auditor]
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/LockCommand" } } } } }
+  /lock-commands/{id}/cancel:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Hủy lệnh máy chưa nhận
+      x-roles: [responder]
+      x-step-up: true
+      responses: { "204": { description: Đã hủy }, "409": { $ref: "#/components/responses/Error" } }
+  /overview:
+    get:
+      summary: Số đếm cho trang tổng quan
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Overview" } } } } }
+  /admins:
+    get:
+      summary: Danh sách quản trị viên để giao việc
+      x-roles: [analyst, responder, auditor]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/Admin" } } } } } } } }
+  /lock-approvals:
+    post:
+      summary: Responder thứ hai cho phép đồng nghiệp khóa từ 5 máy trở lên trong một giờ
+      x-roles: [responder]
+      x-step-up: true
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [requested_for, reason], properties: { requested_for: { $ref: "#/components/schemas/Uuid" }, reason: { type: string, minLength: 10, maxLength: 1000 } } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [expires_at], properties: { expires_at: { type: string, format: date-time } } } } } } }
+  /devices/{id}/recovery-codes:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Cấp mã mở khóa offline, chỉ trả về một lần
+      x-roles: [responder]
+      x-step-up: true
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [challenge, reason], properties: { challenge: { type: string }, reason: { type: string, minLength: 10, maxLength: 1000 } } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string } } } } } } }
+  /devices/{id}/uninstall-permission:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Cho phép gỡ agent khỏi máy này trong 24 giờ, máy nhận ngay nếu đang nối
+      x-roles: [policy_admin]
+      x-step-up: true
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [removable_until], properties: { removable_until: { type: string, format: date-time } } } } } } }
+    delete:
+      summary: Chặn gỡ trở lại
+      x-roles: [policy_admin]
+      responses: { "204": { description: Đã chặn } }
+  /devices/{id}/uninstall-tokens:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Cấp token gỡ agent cho máy không nối được server, hạn 1 giờ, chỉ trả về một lần
+      x-roles: [policy_admin]
+      x-step-up: true
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 10, maxLength: 1000 } } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [token, expires_at], properties: { token: { type: string }, expires_at: { type: string, format: date-time } } } } } } }
+  /devices/{id}/web-visits:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Nhật ký web của một máy, bắt buộc có lý do
+      x-roles: [analyst, responder]
+      parameters: [{ $ref: "#/components/parameters/Cursor" }, { $ref: "#/components/parameters/From" }, { $ref: "#/components/parameters/To" }, { $ref: "#/components/parameters/Q" }, { $ref: "#/components/parameters/AccessReason" }]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [items, next_cursor], properties: { items: { type: array, items: { $ref: "#/components/schemas/AuditEvent" } }, next_cursor: { type: string }, summary: { type: array, items: { type: object, required: [category, visits, active_s], properties: { category: { type: string }, visits: { type: integer }, active_s: { type: integer } } } } } } } } } }
+  /devices/{id}/system-changes:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Thay đổi hệ thống của một máy
+      x-roles: [analyst, responder, auditor]
+      parameters: [{ $ref: "#/components/parameters/Cursor" }, { $ref: "#/components/parameters/From" }, { $ref: "#/components/parameters/To" }, { $ref: "#/components/parameters/Q" }, { name: group, in: query, schema: { type: string } }]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [items, next_cursor], properties: { items: { type: array, items: { $ref: "#/components/schemas/AuditEvent" } }, next_cursor: { type: string } } } } } } }
+  /audit-events:
+    get:
+      summary: Tìm log, mặc định 24 giờ gần nhất. stream=WEB cần vai trò analyst hoặc responder và lý do
+      x-roles: [analyst, responder, auditor]
+      parameters: [{ $ref: "#/components/parameters/Cursor" }, { $ref: "#/components/parameters/From" }, { $ref: "#/components/parameters/To" }, { $ref: "#/components/parameters/Q" }, { name: stream, in: query, schema: { enum: [SECURITY, WEB] } }, { name: device_id, in: query, schema: { type: string } }, { name: user_id, in: query, schema: { type: string } }, { name: incident_id, in: query, schema: { type: string } }, { name: min_severity, in: query, schema: { type: integer } }, { name: category, in: query, schema: { type: array, items: { type: string } } }, { name: group, in: query, schema: { type: string } }, { $ref: "#/components/parameters/AccessReason" }]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [items, next_cursor], properties: { items: { type: array, items: { $ref: "#/components/schemas/AuditEvent" } }, next_cursor: { type: string } } } } } }, "422": { $ref: "#/components/responses/Error" } }
+  /audit-events/export:
+    get:
+      summary: Như trên nhưng trả CSV, tối đa 10.000 dòng
+      x-roles: [analyst, responder, auditor]
+      parameters: [{ $ref: "#/components/parameters/Cursor" }, { $ref: "#/components/parameters/From" }, { $ref: "#/components/parameters/To" }, { $ref: "#/components/parameters/Q" }, { name: stream, in: query, schema: { enum: [SECURITY, WEB] } }, { name: device_id, in: query, schema: { type: string } }, { name: user_id, in: query, schema: { type: string } }, { name: incident_id, in: query, schema: { type: string } }, { name: min_severity, in: query, schema: { type: integer } }, { name: category, in: query, schema: { type: array, items: { type: string } } }, { name: group, in: query, schema: { type: string } }, { $ref: "#/components/parameters/AccessReason" }]
+      responses: { "200": { description: CSV, content: { text/csv: { schema: { type: string } } } } }
+  /audit-events/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Một event kèm JSON gốc
+      x-roles: [analyst, responder, auditor]
+      parameters: [{ $ref: "#/components/parameters/AccessReason" }]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [event, payload, batch_id, prev_hash, event_hash], properties: { event: { $ref: "#/components/schemas/AuditEvent" }, payload: { type: string }, batch_id: { type: string }, prev_hash: { type: string }, event_hash: { type: string } } } } } } }
+  /audit-events/{id}/verify:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Tính lại hash và kiểm chữ ký thiết bị cho một event
+      x-roles: [analyst, responder, auditor]
+      parameters: [{ $ref: "#/components/parameters/AccessReason" }]
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/EventVerification" } } } } }
+  /incidents:
+    get:
+      summary: Sự cố, mới nhất trước
+      x-roles: [analyst, responder, auditor]
+      parameters: [{ $ref: "#/components/parameters/Cursor" }, { name: status, in: query, schema: { enum: [open, all] } }, { name: device_id, in: query, schema: { type: string } }]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [items, next_cursor], properties: { items: { type: array, items: { $ref: "#/components/schemas/Incident" } }, next_cursor: { type: string } } } } } } }
+  /incidents/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Chi tiết sự cố và ghi chú
+      x-roles: [analyst, responder, auditor]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [incident, notes], properties: { incident: { $ref: "#/components/schemas/Incident" }, notes: { type: array, items: { $ref: "#/components/schemas/Note" } } } } } } } }
+    patch:
+      summary: Đổi trạng thái, giao việc, ghi kết luận
+      x-roles: [analyst, responder]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { status: { enum: [open, investigating, confirmed, false_positive, closed] }, assignee_id: { $ref: "#/components/schemas/Uuid" }, resolution: { type: string, minLength: 10, maxLength: 1000 } } } } }
+      responses: { "204": { description: Đã cập nhật } }
+  /incidents/{id}/notes:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Thêm ghi chú điều tra
+      x-roles: [analyst, responder]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [body], properties: { body: { type: string, minLength: 1, maxLength: 5000 } } } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, properties: { id: { $ref: "#/components/schemas/Uuid" } } } } } } }
+  /incidents/{id}/timeline:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Log SECURITY của máy quanh sự cố 30 phút trước và sau
+      x-roles: [analyst, responder, auditor]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [items, truncated], properties: { items: { type: array, items: { $ref: "#/components/schemas/AuditEvent" } }, truncated: { type: boolean } } } } } } }
+  /incidents/{id}/evidence:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Gói ZIP gồm event gốc, chữ ký batch, khóa công khai, biên nhận neo
+      x-roles: [analyst, responder, auditor]
+      responses: { "200": { description: ZIP, content: { application/zip: { schema: { type: string, format: binary } } } } }
+  /employees:
+    get:
+      summary: Danh sách nhân viên
+      x-roles: [analyst, responder, policy_admin, auditor]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/Employee" } } } } } } } }
+    post:
+      summary: Thêm nhân viên
+      x-roles: [policy_admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [employee_code, display_name]
+              properties:
+                employee_code: { type: string }
+                display_name: { type: string }
+                email: { type: string }
+                department: { type: string }
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, properties: { id: { $ref: "#/components/schemas/Uuid" } } } } } } }
+  /employees/{id}/notice-ack:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Ghi nhận nhân viên đã xác nhận thông báo giám sát
+      x-roles: [policy_admin]
+      responses: { "204": { description: Đã ghi nhận }, "409": { $ref: "#/components/responses/Error" } }
+  /access:
+    get:
+      summary: Tài khoản được xem, máy tính được mở web và các phòng ban
+      x-roles: [owner]
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Access" } } } } }
+  /access/accounts:
+    post:
+      summary: Cho một người xem vài phòng ban
+      x-roles: [owner]
+      x-step-up: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [display_name, email, role, departments]
+              properties:
+                display_name: { type: string }
+                email: { type: string }
+                role: { enum: [viewer, analyst, responder] }
+                departments: { type: array, minItems: 1, items: { type: string } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [id], properties: { id: { $ref: "#/components/schemas/Uuid" } } } } } }, "409": { $ref: "#/components/responses/Error" } }
+  /access/accounts/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    patch:
+      summary: Sửa hoặc khóa tài khoản đã thêm
+      x-roles: [owner]
+      x-step-up: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                display_name: { type: string }
+                role: { enum: [viewer, analyst, responder] }
+                status: { enum: [active, disabled] }
+                departments: { type: array, minItems: 1, items: { type: string } }
+      responses: { "204": { description: Đã sửa } }
+  /access/accounts/{id}/machines:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Cấp mã để tài khoản này mở web trên một máy tính; mã dùng một lần trong 24 giờ
+      x-roles: [owner]
+      x-step-up: true
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string } } } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [id, code, expires_at], properties: { id: { $ref: "#/components/schemas/Uuid" }, code: { type: string }, expires_at: { type: string, format: date-time } } } } } } }
+  /access/machines/{id}/revoke:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Không cho máy tính này mở web nữa
+      x-roles: [owner]
+      x-step-up: true
+      responses: { "204": { description: Đã thu hồi }, "409": { $ref: "#/components/responses/Error" } }
+  /enrollment-tokens/{id}/revoke:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Hủy một mã cài
+      x-roles: [policy_admin]
+      x-step-up: true
+      responses: { "204": { description: Đã hủy } }
+  /enrollment-tokens:
+    get:
+      summary: Mã cài nhiều máy còn dùng được
+      x-roles: [policy_admin]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/InstallCode" } } } } } } } }
+    post:
+      summary: Tạo token ghi danh, chỉ trả về một lần
+      x-roles: [policy_admin]
+      x-step-up: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                max_uses: { type: integer, minimum: 1, maximum: 1000, default: 1 }
+                expected_serial: { type: string }
+                owner_user_id: { $ref: "#/components/schemas/Uuid" }
+                department: { type: string, description: Phòng ban ghi sẵn cho máy cài bằng mã này }
+                valid_days: { type: integer, minimum: 1, maximum: 90, default: 1 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, token, expires_at, command, script]
+                properties: { id: { $ref: "#/components/schemas/Uuid" }, token: { type: string }, expires_at: { type: string, format: date-time }, command: { type: string, description: Lệnh cài agent điền sẵn mã }, script: { type: string, description: Nội dung file .cmd để bấm đúp cài trên máy nhân viên } }
+  /rules:
+    get:
+      summary: Luật hiện hành kèm số liệu chạy thử
+      x-roles: [analyst, responder, policy_admin, auditor]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/CurrentRule" } } } } } } } }
+    post:
+      summary: Lưu phiên bản luật mới; rule.version là bản đang xem, 0 nếu là luật mới
+      x-roles: [policy_admin]
+      x-step-up: true
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [rule, reason], properties: { rule: { $ref: "#/components/schemas/Rule" }, reason: { type: string, minLength: 10, maxLength: 1000 } } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Rule" } } } }, "400": { $ref: "#/components/responses/Error" }, "409": { $ref: "#/components/responses/Error" } }
+  /rules/{id}:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+    get:
+      summary: Lịch sử một luật
+      x-roles: [analyst, responder, policy_admin, auditor]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { type: object, required: [version, mode, author, created_at, definition], properties: { version: { type: integer }, mode: { type: string }, author: { type: string }, created_at: { type: string, format: date-time }, definition: { $ref: "#/components/schemas/Rule" } } } } } } } } } }
+  /policy-bundles:
+    get:
+      summary: Các gói policy đã phát và cấu hình của gói mới nhất
+      x-roles: [analyst, responder, policy_admin, auditor]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [version, settings, items]
+                properties:
+                  version: { type: integer, description: 0 khi chưa phát gói nào }
+                  settings: { $ref: "#/components/schemas/PolicySettings" }
+                  items: { type: array, items: { type: object, required: [version, rollout_pct, author, created_at, devices], properties: { version: { type: integer }, rollout_pct: { type: integer }, author: { type: string }, created_at: { type: string, format: date-time }, devices: { type: integer, description: Số máy đang dùng } } } }
+    post:
+      summary: Ký và phát gói mới gồm cấu hình này và mọi luật hiện hành
+      x-roles: [policy_admin]
+      x-step-up: true
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [base_version, settings, rollout_pct, reason], properties: { base_version: { type: integer }, settings: { $ref: "#/components/schemas/PolicySettings" }, rollout_pct: { type: integer, minimum: 1, maximum: 100 }, reason: { type: string, minLength: 10, maxLength: 1000 } } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [version], properties: { version: { type: integer } } } } } }, "400": { $ref: "#/components/responses/Error" }, "409": { $ref: "#/components/responses/Error" } }
+  /policy-bundles/{id}:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+    patch:
+      summary: Đổi tỷ lệ phát hành của gói mới nhất
+      x-roles: [policy_admin]
+      x-step-up: true
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [rollout_pct, reason], properties: { rollout_pct: { type: integer, minimum: 0, maximum: 100 }, reason: { type: string, minLength: 10, maxLength: 1000 } } } } }
+      responses: { "204": { description: Đã đổi }, "409": { $ref: "#/components/responses/Error" } }
+  /releases:
+    get:
+      summary: Các bản cài agent đã phát hành, mới nhất trước
+      x-roles: [analyst, responder, policy_admin, auditor]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/Release" } } } } } } } }
+  /releases/{id}:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+    patch:
+      summary: Đổi tỷ lệ máy nhận một bản cài; 0 là ngừng phát
+      x-roles: [policy_admin]
+      x-step-up: true
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [rollout_pct, reason], properties: { rollout_pct: { type: integer, minimum: 0, maximum: 100 }, reason: { type: string, minLength: 10, maxLength: 1000 } } } } }
+      responses: { "204": { description: Đã đổi } }
+  /fleet-alerts/{id}/ack:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Nhận xử lý một báo động toàn fleet
+      x-roles: [responder, policy_admin]
+      responses: { "204": { description: Đã ghi nhận } }
+  /admin-actions:
+    get:
+      summary: Nhật ký thao tác quản trị, mới nhất trước
+      x-roles: [auditor]
+      parameters: [{ $ref: "#/components/parameters/Cursor" }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties: { items: { type: array, items: { $ref: "#/components/schemas/AdminAction" } }, next_cursor: { type: string } }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: __Host-dlp_session }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { $ref: "#/components/schemas/Uuid" } }
+    Cursor: { name: cursor, in: query, schema: { type: string } }
+    From: { name: from, in: query, schema: { type: string, format: date-time } }
+    To: { name: to, in: query, schema: { type: string, format: date-time } }
+    Q: { name: q, in: query, description: "Chuỗi con, ít nhất 3 ký tự", schema: { type: string } }
+    AccessReason: { name: X-Access-Reason, in: header, description: "Lý do xem nhật ký web, percent-encoding UTF-8, 10 tới 1000 ký tự", schema: { type: string } }
+  requestBodies:
+    Reason:
+      required: true
+      content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 10, maxLength: 1000 } } } } }
+  responses:
+    Error: { description: Lỗi, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  schemas:
+    Release:
+      type: object
+      required: [version, rollout_pct, created_at, author, size, devices, failed]
+      properties: { version: { type: string }, rollout_pct: { type: integer }, created_at: { type: string, format: date-time }, author: { type: string }, size: { type: integer }, devices: { type: integer }, failed: { type: integer } }
+    Uuid: { type: string, format: uuid }
+    Error:
+      type: object
+      required: [error]
+      properties: { error: { type: object, required: [code, message], properties: { code: { type: string }, message: { type: string } } } }
+    InstallCode:
+      type: object
+      required: [id, department, max_uses, used_count, expires_at, created_at]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        department: { type: [string, "null"] }
+        max_uses: { type: integer }
+        used_count: { type: integer }
+        expires_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+    Access:
+      type: object
+      required: [departments, accounts]
+      properties:
+        departments: { type: array, items: { type: string } }
+        accounts:
+          type: array
+          items:
+            type: object
+            required: [id, display_name, email, role, status, departments, machines]
+            properties:
+              id: { $ref: "#/components/schemas/Uuid" }
+              display_name: { type: string }
+              email: { type: [string, "null"] }
+              role: { enum: [owner, viewer, analyst, responder, policy_admin, auditor] }
+              status: { enum: [active, disabled] }
+              departments: { type: array, items: { type: string } }
+              machines:
+                type: array
+                items:
+                  type: object
+                  required: [id, name, code_expires_at, activated_at, last_used_at, current]
+                  properties:
+                    id: { $ref: "#/components/schemas/Uuid" }
+                    name: { type: string }
+                    code_expires_at: { type: [string, "null"], format: date-time }
+                    activated_at: { type: [string, "null"], format: date-time, description: null là chưa nhập mã }
+                    last_used_at: { type: [string, "null"], format: date-time }
+                    current: { type: boolean, description: Máy đang gọi API này }
+    Me:
+      type: object
+      required: [user_id, display_name, role, departments, csrf_token, step_up_expires_at]
+      properties:
+        user_id: { $ref: "#/components/schemas/Uuid" }
+        display_name: { type: string }
+        role: { enum: [owner, viewer, analyst, responder, policy_admin, auditor] }
+        departments: { type: [array, "null"], items: { type: string }, description: Phòng ban được xem; null là tất cả }
+        csrf_token: { type: string }
+        step_up_expires_at: { type: string, format: date-time }
+    Device:
+      type: object
+      required: [id, hostname, label, hardware, serial_number, manufacturer, model, logon_account, logon_name, created_at, owner_user_id, owner_name, department, app, lost, removed, removable_until, os_platform, os_version, agent_version, capabilities, internal_ip, enroll_state, online, last_seen_at, lock_state, lock_id, lock_pending, risk_score, policy_version]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        hostname: { type: string, description: Tên máy trong Windows }
+        label: { type: string, description: "Tên do chủ đặt để dễ phân biệt, rỗng nếu chưa đặt" }
+        hardware:
+          type: object
+          description: Cấu hình agent đọc được, thiếu trường nào là chưa đọc được
+          properties:
+            cpu: { type: string }
+            threads: { type: integer }
+            ram_mb: { type: integer }
+            disks: { type: array, items: { type: object, required: [model, size_gb], properties: { model: { type: string }, size_gb: { type: integer } } } }
+            gpus: { type: array, items: { type: string } }
+            os_name: { type: string }
+        serial_number: { type: string }
+        manufacturer: { type: string }
+        model: { type: string }
+        logon_account: { type: string, description: "Tài khoản Windows đang dùng máy, dạng MIEN\\\\ten" }
+        logon_name: { type: string }
+        created_at: { type: string, format: date-time }
+        owner_user_id: { type: [string, "null"], format: uuid }
+        owner_name: { type: [string, "null"] }
+        department: { type: [string, "null"] }
+        app: { type: string, description: "Ứng dụng đang dùng, rỗng nếu vai trò không được xem live" }
+        lost: { type: boolean, description: Im lặng mà không báo tắt máy hay ngủ }
+        removed: { type: boolean, description: Máy báo đã gỡ agent rồi im hẳn }
+        removable_until: { type: [string, "null"], format: date-time, description: Đang cho phép gỡ agent tới giờ này }
+        os_platform: { enum: [windows, linux, macos] }
+        os_version: { type: string }
+        agent_version: { type: string }
+        capabilities: { type: array, items: { type: string } }
+        internal_ip: { type: [string, "null"] }
+        enroll_state: { enum: [pending, active, revoked, retired] }
+        online: { type: boolean, description: Có heartbeat trong 45 giây gần nhất }
+        last_seen_at: { type: [string, "null"], format: date-time }
+        lock_state: { enum: [UNLOCKED, SOFT_LOCKED, HARD_ISOLATED] }
+        lock_id: { type: [string, "null"], format: uuid }
+        lock_pending: { type: boolean, description: Có lệnh khóa chưa được máy xác nhận }
+        risk_score: { type: integer, minimum: 0, maximum: 100 }
+        policy_version: { type: integer }
+    LockCommand:
+      type: object
+      required: [id, device_id, command_seq, action, lock_id, state, origin, reason, requested_by, created_at, expires_at, delivered_at, acked_at, ack]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        device_id: { $ref: "#/components/schemas/Uuid" }
+        command_seq: { type: integer }
+        origin: { enum: [admin, server_rule, agent_local] }
+        action: { enum: [SOFT_LOCK, HARD_ISOLATE, UNLOCK] }
+        lock_id: { $ref: "#/components/schemas/Uuid" }
+        state: { enum: [PENDING, DELIVERED, APPLIED, PARTIAL, FAILED, EXPIRED, CANCELLED, SUPERSEDED] }
+        reason: { type: string }
+        requested_by: { type: [string, "null"], format: uuid }
+        requested_by_name: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        delivered_at: { type: [string, "null"], format: date-time }
+        acked_at: { type: [string, "null"], format: date-time }
+        ack:
+          type: [object, "null"]
+          properties:
+            error: { type: string }
+            result: { type: string }
+            applied_at: { type: string }
+            steps: { type: array, items: { type: object, properties: { name: { type: string }, status: { type: string }, detail: { type: string } } } }
+    DeviceDetail:
+      allOf:
+        - $ref: "#/components/schemas/Device"
+        - type: object
+          required: [health, certificates]
+          properties:
+            health:
+              type: [object, "null"]
+              properties:
+                guard: { type: string }
+                session_helper: { type: string }
+                etw_events_lost: { type: string }
+                browser_ext: { type: object, additionalProperties: { type: string } }
+                uninstall_allowed: { type: boolean, description: Máy đang giữ quyền gỡ còn hạn }
+            certificates:
+              type: array
+              items:
+                type: object
+                required: [serial, not_after, revoked_at]
+                properties: { serial: { type: string }, not_after: { type: string, format: date-time }, revoked_at: { type: [string, "null"], format: date-time } }
+    AuditEvent:
+      type: object
+      required: [event_id, stream, seq, device_id, owner_name, received_at, occurred_at, event_type, category, severity, risk_score, rule_ids, incident_id, details]
+      properties:
+        event_id: { type: string }
+        stream: { enum: [SECURITY, WEB] }
+        seq: { type: integer }
+        device_id: { type: string }
+        hostname: { type: string }
+        owner_name: { type: [string, "null"] }
+        received_at: { type: string, format: date-time }
+        occurred_at: { type: string, format: date-time }
+        event_type: { type: string }
+        category: { type: string }
+        severity: { type: integer, minimum: 0, maximum: 3 }
+        risk_score: { type: integer }
+        rule_ids: { type: array, items: { type: string } }
+        incident_id: { type: [string, "null"] }
+        details: { type: object, additionalProperties: true }
+    EventVerification:
+      type: object
+      required: [valid, content, previous, batch, signature, tombstone, key_id, batch_last_seq]
+      properties:
+        valid: { type: boolean }
+        content: { type: boolean }
+        previous: { type: boolean }
+        batch: { type: boolean }
+        signature: { type: boolean }
+        tombstone: { type: boolean }
+        key_id: { type: string }
+        batch_last_seq: { type: integer }
+    Incident:
+      type: object
+      required: [id, device_id, hostname, owner_name, opened_at, max_score, rule_ids, summary, status, assignee_id, assignee_name, resolution]
+      properties:
+        id: { type: string }
+        device_id: { type: string }
+        hostname: { type: string }
+        owner_name: { type: [string, "null"] }
+        opened_at: { type: string, format: date-time }
+        max_score: { type: integer }
+        rule_ids: { type: array, items: { type: string } }
+        summary: { type: string }
+        status: { enum: [open, investigating, confirmed, false_positive, closed] }
+        assignee_id: { type: [string, "null"] }
+        assignee_name: { type: [string, "null"] }
+        resolution: { type: [string, "null"] }
+    Note:
+      type: object
+      required: [id, author, body, created_at]
+      properties: { id: { type: string }, author: { type: string }, body: { type: string }, created_at: { type: string, format: date-time } }
+    Admin:
+      type: object
+      required: [id, display_name, role]
+      properties: { id: { type: string }, display_name: { type: string }, role: { type: string } }
+    Employee:
+      type: object
+      required: [id, employee_code, display_name, department, notice_ack_at]
+      properties: { id: { type: string }, employee_code: { type: [string, "null"] }, display_name: { type: string }, department: { type: [string, "null"] }, notice_ack_at: { type: [string, "null"], format: date-time } }
+    Overview:
+      type: object
+      required: [open_incidents, open_critical, broken_chains, alerts, hourly]
+      properties:
+        open_incidents: { type: integer }
+        open_critical: { type: integer }
+        broken_chains: { type: integer }
+        alerts: { type: array, items: { type: object, required: [id, summary, created_at], properties: { id: { type: string }, summary: { type: string }, created_at: { type: string, format: date-time } } } }
+        hourly: { type: array, items: { type: object, required: [hour, severity, events], properties: { hour: { type: string, format: date-time }, severity: { type: integer }, events: { type: integer } } } }
+    Rule:
+      type: object
+      required: [rule_id, version, mode, on, base, confirmed_exfil, message]
+      properties:
+        rule_id: { type: string }
+        version: { type: integer }
+        mode: { enum: [off, observe, enforce] }
+        on: { type: array, items: { type: string } }
+        when: { type: object, additionalProperties: true }
+        unless: { type: object, additionalProperties: true }
+        base: { type: integer, minimum: 1, maximum: 100 }
+        confirmed_exfil: { type: boolean }
+        message: { type: string }
+    CurrentRule:
+      allOf:
+        - $ref: "#/components/schemas/Rule"
+        - type: object
+          required: [changed_at, trial_since, incidents, false_positive, blocker, published_mode, published_version]
+          properties:
+            changed_at: { type: string, format: date-time }
+            trial_since: { type: [string, "null"], format: date-time }
+            incidents: { type: integer, description: Số sự cố 14 ngày qua có luật này }
+            false_positive: { type: integer }
+            blocker: { type: string, description: Vì sao chưa bật enforce được }
+            published_mode: { type: string }
+            published_version: { type: integer }
+    PolicySettings:
+      type: object
+      required: [monitor, auto_lock, isolation, exceptions]
+      properties:
+        monitor:
+          type: object
+          required: [git_remotes_allow, transfer_hosts_allow, workspaces, protected_root_commits, usb_allow_serials, managed_browsers, other_browsers, private_apps, exfil_apps, remote_tools, sync_software, web_categories]
+          properties:
+            git_remotes_allow: { type: array, items: { type: string } }
+            transfer_hosts_allow: { type: array, items: { type: string } }
+            workspaces: { type: array, items: { type: string } }
+            protected_root_commits: { type: array, items: { type: string } }
+            usb_allow_serials: { type: array, items: { type: string } }
+            managed_browsers: { type: array, items: { type: string } }
+            other_browsers: { type: array, items: { type: string } }
+            private_apps: { type: array, items: { type: string } }
+            exfil_apps: { type: array, items: { type: string } }
+            remote_tools: { type: array, items: { type: string } }
+            sync_software: { type: array, items: { type: string } }
+            web_categories: { type: array, items: { type: object, required: [name, hosts], properties: { name: { type: string }, detail_level: { enum: [full_path, host_only, category_only] }, hosts: { type: array, items: { type: string } } } } }
+        auto_lock: { type: object, required: [auto_lock, auto_hard], properties: { auto_lock: { type: boolean }, auto_hard: { type: boolean } } }
+        isolation: { type: object, required: [message, contact, internal_cidrs, server_ips], properties: { message: { type: string }, contact: { type: string }, internal_cidrs: { type: array, items: { type: string } }, server_ips: { type: array, items: { type: string } } } }
+        exceptions: { type: array, items: { type: object, required: [list, value, reason, expires_at], properties: { list: { enum: [usb_allow_serials, git_remotes_allow, transfer_hosts_allow] }, value: { type: string }, reason: { type: string }, expires_at: { type: string, format: date-time } } } }
+    AdminAction:
+      type: object
+      required: [id, occurred_at, actor_id, action, target_type, target_id, reason, source_ip]
+      properties:
+        id: { type: integer }
+        occurred_at: { type: string, format: date-time }
+        actor_id: { type: string }
+        action: { type: string }
+        target_type: { type: string }
+        target_id: { type: string }
+        reason: { type: [string, "null"] }
+        source_ip: { type: string }

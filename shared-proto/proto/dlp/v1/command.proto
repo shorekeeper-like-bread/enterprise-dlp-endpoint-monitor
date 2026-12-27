@@ -1,0 +1,73 @@
+syntax = "proto3";
+
+package dlp.v1;
+
+import "dlp/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "congty.vn/dlp/server/internal/gen/dlpv1;dlpv1";
+
+service Command {
+  // Agent gửi Hello trước; server đối chiếu trạng thái rồi mới đẩy lệnh tồn đọng.
+  rpc Connect(stream AgentCommandMsg) returns (stream ServerCommandMsg);
+}
+
+message AgentCommandMsg {
+  oneof msg {
+    CommandHello hello = 1;
+    CommandReceived received = 2;
+    CommandAck ack = 3;
+  }
+}
+
+message ServerCommandMsg {
+  oneof msg {
+    CommandWelcome welcome = 1;
+    SignedEnvelope command = 2;
+  }
+}
+
+message CommandHello {
+  uint64 last_applied_command_seq = 1;
+  LockState lock_state = 2;
+  string lock_id = 3;
+  // Có giá trị nếu máy vừa được mở bằng mã offline kể từ lần kết nối trước.
+  google.protobuf.Timestamp unlocked_offline_at = 4;
+  // Giờ máy lúc gửi, để server khử lệch đồng hồ của unlocked_offline_at.
+  google.protobuf.Timestamp sent_at = 5;
+}
+
+message CommandWelcome {
+  google.protobuf.Timestamp server_time = 1;
+}
+
+message CommandReceived {
+  string command_id = 1;
+}
+
+enum CommandResult {
+  COMMAND_RESULT_UNSPECIFIED = 0;
+  COMMAND_RESULT_APPLIED = 1;
+  COMMAND_RESULT_PARTIAL = 2;
+  COMMAND_RESULT_FAILED = 3;
+}
+
+message CommandAck {
+  string command_id = 1;
+  uint64 command_seq = 2;
+  string lock_id = 3;
+  CommandResult result = 4;
+  google.protobuf.Timestamp received_at = 5;
+  google.protobuf.Timestamp applied_at = 6;
+  LockState lock_state = 7;
+  repeated CommandStep steps = 8;
+  string error = 9;
+  uint64 audit_seq = 10;
+}
+
+message CommandStep {
+  string name = 1;
+  string status = 2;
+  string detail = 3;
+  uint32 took_ms = 4;
+}

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Chọn vai trò · DLP</title>
+<style>
+  :root { color-scheme: light dark; --page: light-dark(#f2f5f6, #0d1417); --surface: light-dark(#fff, #141d21); --line: light-dark(#d8dfe2, #2b393f); --ink: light-dark(#122027, #e8eef0); --dim: light-dark(#51616a, #9dafb7); --accent: light-dark(#0a6a7c, #67c7d8); --wash: light-dark(#e0f0f3, #14333b); }
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100dvh; display: grid; grid-template-columns: minmax(18rem, 5fr) 7fr; background: var(--page); color: var(--ink); font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  h1, h2 { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; line-height: 1.2; text-wrap: balance; }
+  aside { background: #10303a; color: #fff; padding: clamp(1.5rem, 4vw, 3.5rem); display: flex; flex-direction: column; gap: 1.25rem; }
+  .brand { display: flex; align-items: center; gap: .75rem; font-weight: 600; font-size: 1.1rem; }
+  .brand svg { width: 2rem; }
+  aside h1 { font-size: clamp(1.6rem, 3vw, 2.4rem); margin-top: auto; max-width: 18ch; }
+  aside p { color: #b4cbd2; max-width: 42ch; }
+  aside p:last-child { margin-bottom: auto; }
+  main { padding: clamp(1.5rem, 4vw, 3.5rem); align-self: center; width: 100%; max-width: 44rem; }
+  h2 { font-size: 1.4rem; }
+  main > p { color: var(--dim); margin: .35rem 0 1.25rem; }
+  ul { list-style: none; padding: 0; display: grid; gap: .6rem; }
+  a { display: grid; grid-template-columns: auto 1fr auto; gap: 0 .9rem; align-items: center; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); color: inherit; text-decoration: none; }
+  a:hover { border-color: var(--accent); background: var(--wash); }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .face { width: 2.4rem; height: 2.4rem; border-radius: 50%; display: grid; place-items: center; background: var(--wash); color: var(--accent); font-weight: 600; }
+  .note { color: var(--dim); font-size: .9rem; }
+  .role { display: block; font-weight: 600; }
+  .go { width: 1rem; color: var(--dim); }
+  @media (max-width: 52rem) { body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } aside h1, aside p:last-child { margin-block: 0; } main { align-self: start; } }
+</style>
+<aside>
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5 13 12 15 7-2 12-7.5 12-15V7z" fill="#16849a"/><path d="m10 16 4.500 4.500L22.500 12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>DLP</div>
+  <h1>Bảo vệ mã nguồn trên máy công ty</h1>
+  <p>Đây là bản chạy thử. Mọi máy và nhân viên đều là giả lập, bạn cứ bấm khóa thử, không máy thật nào bị ảnh hưởng.</p>
+  <p>Khi dùng thật, trang này được thay bằng trang đăng nhập của công ty.</p>
+</aside>
+<main>
+  <h2>Bạn muốn xem với vai trò nào?</h2>
+  <p>Mỗi vai trò thấy các mục và nút khác nhau.</p>
+  <ul>
+    {{range .}}<li><a href="{{.URL}}"><span class="face" aria-hidden="true">{{initial .Name}}</span><span><span class="role">{{if .Role}}{{.Role}}{{else}}{{.Name}}{{end}}</span>{{if .Role}}<span class="note">{{.Name}}. {{.Note}}.</span>{{end}}</span><svg class="go" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg></a></li>
+    {{end}}
+  </ul>
+</main>
