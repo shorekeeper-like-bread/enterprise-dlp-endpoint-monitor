@@ -52,7 +52,9 @@ class Postgres:
 
     def __init__(self, durable, keep=None):
         self.keep = keep
-        self.dir = keep or pathlib.Path(tempfile.mkdtemp(prefix="dlp-pg-"))
+        # Không dùng mkdtemp: Python trên Windows khóa quyền thư mục đó, mà initdb tự bỏ quyền admin nên không ghi được khi chạy từ cửa sổ admin.
+        self.dir = keep or pathlib.Path(tempfile.gettempdir()) / f"dlp-pg-{os.urandom(6).hex()}"
+        self.dir.mkdir(exist_ok=bool(keep))
         self.port = free_port()
         self.durable = durable
         self.log = self.dir / "postgres.log"
