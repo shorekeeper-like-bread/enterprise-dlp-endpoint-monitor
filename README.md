@@ -1,35 +1,37 @@
-# Hệ thống DLP nội bộ
+# Enterprise DLP: endpoint monitoring
 
-Ghi lại và chặn việc mang mã nguồn ra ngoài trên máy tính do công ty cấp. Gồm ba phần: server kèm dashboard, agent chạy trên Windows 11, và extension cho Chrome, Edge.
+Records and blocks source code leaving company-issued computers. It has three parts: a server with a dashboard, an agent for Windows 11, and an extension for Chrome and Edge.
 
-## Xem thử (không cài gì lên máy)
+## Try it (nothing is installed on your machine)
 
 ```
 python scripts/dev.py demo
 ```
 
-Mở https://127.0.0.1:8444, chấp nhận cảnh báo chứng chỉ (chứng chỉ tự ký, chỉ dùng cho bản thử), rồi bấm chọn vai trò. Có 40 máy giả lập đang gửi log. Dừng bằng Ctrl+C.
+Open https://127.0.0.1:8444, accept the certificate warning (the certificate is self-signed and only for the demo), then pick a role. 40 simulated machines are sending logs. Press Ctrl+C to stop.
 
-## Sản phẩm làm được gì
+## What it does
 
-- **Ghi log:** `git push`, chép ra USB, nén và đổi đuôi file, tải file lên web, `scp`, trang web đã mở, và thay đổi hệ thống (phần mềm, service, task, tài khoản, DNS, giờ, Defender, event log).
-- **Khóa máy từ xa:** khóa mềm (che màn hình, giữ nguyên công việc) và cô lập mạng. Mất mạng vẫn mở được bằng mã đọc qua điện thoại.
-- **Tự khóa** khi điểm rủi ro vượt ngưỡng, kể cả lúc máy bị rút mạng. Mặc định tắt.
-- **Chống sửa log:** mỗi event nối chuỗi hash, đầu chuỗi lưu ở kho không xóa được.
+- **Logging:** `git push`, copies to USB, compressing and renaming files, web uploads, `scp`, visited web pages, and system changes (software, services, tasks, accounts, DNS, clock, Defender, event log).
+- **Remote lock:** a soft lock (covers the screen and keeps open work) and network isolation. A machine that is offline can still be unlocked with a code read over the phone.
+- **Automatic lock** when the risk score passes a threshold, even if the machine is unplugged from the network. Off by default.
+- **Tamper-evident logs:** each event extends a hash chain, and the head of the chain is kept in storage that cannot be deleted.
 
-Không ghi phím, không chụp màn hình, không đọc nội dung chat hay email. Người dùng nhìn thấy agent ở khay hệ thống.
+It does not log keystrokes, take screenshots, or read chat or email content. Users can see the agent in the system tray.
 
-## Trước khi cài lên máy thật
+## Before installing on real machines
 
-1. Ký số các exe và MSI, gửi Microsoft xác nhận báo nhầm. **Bản chưa ký bị Defender và Windows Update gỡ bỏ** (`RUNBOOK.md` mục 9).
-2. Khai tên tổ chức GitHub/GitLab, domain và số liên hệ thật trong policy.
-3. Pháp chế duyệt mục 7.8 của `docs/SPEC.md`.
+1. Sign the exe and MSI files and submit them to Microsoft as a false positive. **Defender and Windows Update remove unsigned builds** (`RUNBOOK.md` section 9).
+2. Set your real GitHub/GitLab organisation, domain and contact number in the policy.
+3. Have your legal team review section 7.8 of `docs/SPEC.md`.
 
-## Tài liệu
+## Documentation
 
-| File | Nội dung |
+These documents are in Vietnamese.
+
+| File | Contents |
 | --- | --- |
-| `RUNBOOK.md` | Cài đặt, mở máy, khôi phục, phát hành bản mới |
-| `docs/SPEC.md` | Đặc tả đầy đủ và tiêu chí nghiệm thu |
-| `docs/THREAT_MODEL.md` | Chống được gì, chưa chống được gì |
-| `docs/DECISIONS.md`, `docs/DEVIATIONS.md` | Quyết định thiết kế, chỗ khác đặc tả |
+| `RUNBOOK.md` | Installing, unlocking machines, recovery, releasing a new version |
+| `docs/SPEC.md` | Full specification and acceptance criteria |
+| `docs/THREAT_MODEL.md` | What it protects against and what it does not |
+| `docs/DECISIONS.md`, `docs/DEVIATIONS.md` | Design decisions and departures from the specification |
